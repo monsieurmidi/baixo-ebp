@@ -5,7 +5,7 @@ Baixo elétrico virtual para Linux (VST3, LV2 e Standalone) com teclado visível
 menu em cascata e simulação de amplificador por convolução no estilo do
 *Convolution Amp/Cab Modeler* do REAPER.
 
-![Baixo EBP — janela do plugin com teclado A0–C8, biblioteca Black And Blue Basses e amplificador EBP Marshall Live](docs/print.png)
+![Baixo EBP — janela do plugin com teclado A0–C8, biblioteca Black And Blue Basses e amplificador EBP Marshall Live](docs/print.png) 
 
 ## Instalação rápida (release)
 
