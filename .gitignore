@@ -1,0 +1,10 @@
+build/
+release/
+*.tar.gz
+*.sha256
+AmpModels/**/*.wav
+!AmpModels/**/EBP*.wav
+Samples/
+*.user
+.vscode/
+__pycache__/
