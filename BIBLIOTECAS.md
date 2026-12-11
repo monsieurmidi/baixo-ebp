@@ -25,7 +25,7 @@ antes da nova nivelação automática de ganho do plugin.
 \* Medições do riff de teste (notas E2–bruto) renderizado via REAPER headless
 com cada biblioteca — servem para comparar nível/timbre, não são definitivas.
 O plugin agora **nivela o ganho por biblioteca** automaticamente ao carregar
-(pico alvo −3 dB), então troque pelo combo e ajuste só no gosto.
+(pico alvo −3 dB), então troque pelo menu Amplificador e ajuste só no gosto.
 
 ¹ Licença do Rickenbacker: o README do autor permite usar em produção musical
 comercial sem custo, mas **proíbe redistribuir samples dentro de biblioteca
@@ -39,13 +39,13 @@ samples embutidos, prefira as CC0.
   licença customizada (uso gratuito, sem redistribuição). O download via
   Google Drive bloqueou a descarga automática. Baixe em
   <https://unreal-instruments.wixsite.com/unreal-instruments/standard-bass>,
-  extraia com 7z para `Samples/StandardBass/` e ela aparece no combo.
+  extraia com 7z para `Samples/StandardBass/Variacoes/` e ela aparece no menu.
 
 ## Como trocar
 
 1. Reinicie o REAPER (a instância aberta mantém o plugin antigo em memória).
 2. Abra o Baixo EBP na trilha, escolha a **Biblioteca** e a **Variação**
-   nos combos — a troca é salva no projeto. A faixa escura do teclado
+   nos menus em cascata — a troca é salva no projeto. A faixa escura do teclado
    mostra as zonas reais (.sfz) da variação; fora dela, a nota fica muda.
 3. "Dedo (sustain)" / "Curto (staccato)" continua valendo onde a biblioteca
    tem samples curtos (ex.: Growlybass). Nas demais, use o arquivo `.sfz`
