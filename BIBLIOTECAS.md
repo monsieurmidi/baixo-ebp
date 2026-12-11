@@ -7,7 +7,7 @@ Todas as bibliotecas abaixo já foram **baixadas** para
 variações em `Variacoes/` (ex.: `Samples/Growlybass/Variacoes/*.sfz`,
 `Samples/Rickenbacker4001/Variacoes/Dedos|Muted|Slap/`,
 `Samples/BlackAndBlueBasses/Variacoes/`). No plugin, escolha a
-**Biblioteca** e depois a **Variação** nos dois combos (reinicie o REAPER
+**Biblioteca** e, ao passar o mouse, a variação na barra lateral do menu em cascata
 para carregar a versão nova). O mesmo riff de teste (`TesteBaixo.RPP`)
 foi renderizado com cada uma — áudios em `Renders/tests/<nome>.wav`, medidos
 antes da nova nivelação automática de ganho do plugin.
