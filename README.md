@@ -5,6 +5,8 @@ Baixo elétrico virtual para Linux (VST3, LV2 e Standalone) com teclado visível
 menu em cascata e simulação de amplificador por convolução no estilo do
 *Convolution Amp/Cab Modeler* do REAPER.
 
+![Baixo EBP — janela do plugin com teclado A0–C8, biblioteca Black And Blue Basses e amplificador EBP Marshall Live](docs/print.png)
+
 ## Instalação rápida (release)
 
 1. Baixe o asset do plugin e extraia:
@@ -123,6 +125,7 @@ Source/                 PluginProcessor.{h,cpp} (motor + amp) / PluginEditor.{h,
 Assets/Bass.jpg         foto de fundo embutida na janela do plugin
 AmpModels/<Classe>/     IRs de amplificador EBP (CC0) por classe
 installer/install.sh    instalador Linux usado também nos tarballs da release
+docs/print.png            captura da janela do plugin (imagem desta página)
 tools/gerar_irs_ebp.py  gerador dos IRs EBP (EQ por classe + cabs)
 BIBLIOTECAS.md          catálogo de bibliotecas, licenças e entrada de cada variação
 ```
