@@ -2,15 +2,15 @@
 
 Catálogo das bibliotecas testadas. As marcadas **CC0** acompanham os tarballs `BaixoEBP-Samples-*.tar.gz` da release; as demais são **uso local** (não incluídas na distribuição pública).
 
-Todas as bibliotecas abaixo já foram **baixadas** para
-`Bibliotecas/BaixoEBP/Samples/`, organizadas por biblioteca com suas
-variações em `Variacoes/` (ex.: `Samples/Growlybass/Variacoes/*.sfz`,
+Todas as bibliotecas abaixo acompanham a release em tarballs separados
+(`BaixoEBP-Samples-1/2.tar.gz`), organizadas por nome com suas variações em
+`Samples/<Biblioteca>/Variacoes/` (ex.: `Samples/Growlybass/Variacoes/*.sfz`,
 `Samples/Rickenbacker4001/Variacoes/Dedos|Muted|Slap/`,
-`Samples/BlackAndBlueBasses/Variacoes/`). No plugin, escolha a
-**Biblioteca** e, ao passar o mouse, a variação na barra lateral do menu em cascata
-para carregar a versão nova). O mesmo riff de teste (`TesteBaixo.RPP`)
-foi renderizado com cada uma — áudios em `Renders/tests/<nome>.wav`, medidos
-antes da nova nivelação automática de ganho do plugin.
+`Samples/BlackAndBlueBasses/Variacoes/`). No plugin, escolha a **Biblioteca**
+e, ao passar o mouse, a variação na barra lateral do menu em cascata
+(reinicie o REAPER para carregar a versão nova). O mesmo riff de teste foi
+renderizado com cada uma — medições no histórico do projeto, antes da
+nivelação automática de ganho do plugin.
 
 | # | Biblioteca | Instrumento / técnica | Licença | Tamanho | PCM renderizado* | Entrada no plugin |
 |---|---|---|---|---|---|---|
