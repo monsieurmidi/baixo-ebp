@@ -161,6 +161,7 @@ BaixoEBPAudioProcessor::BaixoEBPAudioProcessor()
       apvts(*this, nullptr, "PARAMS", createParameterLayout())
 {
     for (auto& a : noteActive) a.store(false);
+    for (auto& a : pedalDown) a.store(false);
     // Biblioteca padrao da instalacao do usuario — caminho salvo no projeto tem prioridade.
     // BAIXOEBP_SFZ (ambiente) forca uma biblioteca — util p/ testes de render.
     if (auto* env = std::getenv("BAIXOEBP_SFZ"); env != nullptr && juce::String(env).isNotEmpty())
@@ -659,6 +660,7 @@ void BaixoEBPAudioProcessor::handleNoteOn(int note, int velocity, int channel)
     voice->velocity = vel01;
     voice->age = 0.0;
     voice->releasing = false;
+    voice->sustainedPending = false;
     voice->releasePlaying = false;
     voice->fadeGain = 1.0f;
     voice->freq = noteFrequency(note);
@@ -677,30 +679,57 @@ void BaixoEBPAudioProcessor::handleNoteOn(int note, int velocity, int channel)
     }
 }
 
+void BaixoEBPAudioProcessor::startVoiceRelease(Voice& v)
+{
+    v.releasing = true;
+    v.sustainedPending = false;
+    noteActive[v.note].store(false);
+    float relAmt = *apvts.getRawParameterValue("release");
+    auto rel = (v.sample != nullptr && relAmt > 0.01f) ? pickRelease(v.note) : nullptr;
+    if (rel != nullptr)
+    {
+        v.releaseSample = rel;
+        v.releasePlaying = true;
+        v.age = 0.0;
+        v.pos = 0.0;
+        double pitchRatio = std::pow(2.0, (v.note - rel->rootNote) / 12.0);
+        v.step = pitchRatio * rel->fileSR / currentSR;
+        v.relGain = 0.25f + 0.75f * relAmt;
+    }
+    else
+    {
+        v.releasePlaying = false;
+    }
+}
+
 void BaixoEBPAudioProcessor::handleNoteOff(int note, int channel)
 {
-    noteActive[note].store(false);
-    float relAmt = *apvts.getRawParameterValue("release");
+    bool sustained = false;
     for (auto& v : voices)
     {
         if (!v.active || v.note != note || v.channel != channel || v.releasing) continue;
-        v.releasing = true;
-        auto rel = (v.sample != nullptr && relAmt > 0.01f) ? pickRelease(note) : nullptr;
-        if (rel != nullptr)
+        if (channel >= 0 && channel < 16 && pedalDown[channel].load())
         {
-            v.releaseSample = rel;
-            v.releasePlaying = true;
-            v.age = 0.0;
-            v.pos = 0.0;
-            double pitchRatio = std::pow(2.0, (note - rel->rootNote) / 12.0);
-            v.step = pitchRatio * rel->fileSR / currentSR;
-            v.relGain = 0.25f + 0.75f * relAmt;
+            v.sustainedPending = true; // pedal segura a nota: nao solta agora
+            sustained = true;
         }
         else
         {
-            v.releasePlaying = false;
+            startVoiceRelease(v);
         }
     }
+    if (!sustained) noteActive[note].store(false);
+}
+
+void BaixoEBPAudioProcessor::handlePedal(int channel, bool down)
+{
+    if (channel < 0 || channel > 15) return;
+    pedalDown[channel].store(down);
+    if (down) return;
+    // pedal soltou: libera tudo o que estava pendurado neste canal
+    for (auto& v : voices)
+        if (v.active && v.channel == channel && v.sustainedPending && !v.releasing)
+            startVoiceRelease(v);
 }
 
 void BaixoEBPAudioProcessor::renderSegment(juce::AudioBuffer<float>& buffer, int start, int numSamples)
@@ -821,10 +850,13 @@ void BaixoEBPAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             handleNoteOn(msg.getNoteNumber(), msg.getVelocity(), ch);
         else if (msg.isNoteOff() || (msg.isNoteOn() && msg.getVelocity() == 0))
             handleNoteOff(msg.getNoteNumber(), ch);
+        else if (msg.isController() && msg.getControllerNumber() == 64)
+            handlePedal(ch, msg.getControllerValue() >= 64);
         else if (msg.isAllNotesOff())
         {
+            if (ch >= 0 && ch < 16) pedalDown[ch].store(false);
             for (int n = 0; n < 128; ++n) noteActive[n].store(false);
-            for (auto& v : voices) if (v.active) { v.releasing = true; v.releasePlaying = false; }
+            for (auto& v : voices) if (v.active) { v.releasing = true; v.sustainedPending = false; v.releasePlaying = false; }
         }
     }
     if (pos < total) renderSegment(buffer, pos, total - pos);

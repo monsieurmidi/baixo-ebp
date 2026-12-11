@@ -45,6 +45,7 @@ public:
     // ---- estado p/ a GUI (teclado visivel) ----
     std::atomic<bool> noteActive[128] = {};
     std::atomic<int> lastNote { -1 };
+    std::atomic<bool> pedalDown[16] = {}; // pedal de sustain (CC64) por canal — LED na GUI le daqui
     std::atomic<int> lastVelocity { 0 };
     std::atomic<int> loadedCount { 0 };
     std::atomic<bool> usingFallback { true };
@@ -99,6 +100,7 @@ private:
         double age = 0.0;               // amostras desde o noteOn
         float relGain = 1.0f;
         bool releasing = false;         // soltou: fade curto ou sample de release
+        bool sustainedPending = false;  // soltou com pedal pressionado: solta quando o pedal sobe
         bool releasePlaying = false;
         float fadeGain = 1.0f;
     };
@@ -112,6 +114,8 @@ private:
 
     void handleNoteOn(int note, int velocity, int channel);
     void handleNoteOff(int note, int channel);
+    void handlePedal(int channel, bool down);
+    void startVoiceRelease(Voice& v);
     void renderSegment(juce::AudioBuffer<float>& buffer, int start, int numSamples);
     void finishLoading(int loaded);
 

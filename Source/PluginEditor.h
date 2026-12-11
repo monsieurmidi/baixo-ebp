@@ -63,6 +63,16 @@ private:
     };
     MenuButton libraryButton, ampButton;
 
+    // LED do pedal de sustain (CC64)
+    struct SustainLed final : public juce::Component
+    {
+        BaixoEBPEditor& ed;
+        explicit SustainLed(BaixoEBPEditor& e) : ed(e) {}
+        void paint(juce::Graphics& g) override;
+    };
+    SustainLed sustainLed;
+    juce::Label sustainLabel;
+
     juce::TextButton samplesButton { "Bibliotecas..." };
     juce::Image bassPhoto;
     juce::Label rangeLabel;

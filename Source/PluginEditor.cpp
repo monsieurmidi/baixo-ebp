@@ -19,7 +19,7 @@ static void styleLabel(juce::Label& l, int sz = 12, juce::Justification j = juce
 }
 
 BaixoEBPEditor::BaixoEBPEditor(BaixoEBPAudioProcessor& p)
-    : juce::AudioProcessorEditor(&p), processor(p), keyboard(p), libraryButton(*this, MenuButton::Library), ampButton(*this, MenuButton::Amp)
+    : juce::AudioProcessorEditor(&p), processor(p), keyboard(p), libraryButton(*this, MenuButton::Library), ampButton(*this, MenuButton::Amp), sustainLed(*this)
 {
     setSize(1100, 345);
     bassPhoto = juce::ImageCache::getFromMemory(BinaryData::Bass_jpg, BinaryData::Bass_jpgSize);
@@ -54,6 +54,12 @@ BaixoEBPEditor::BaixoEBPEditor(BaixoEBPAudioProcessor& p)
     addAndMakeVisible(libLabel);
     addAndMakeVisible(libraryButton);
     refreshLibraryMenu();
+
+    styleLabel(sustainLabel, 10, juce::Justification::centredLeft);
+    sustainLabel.setText("Sustain", juce::dontSendNotification);
+    sustainLabel.setColour(juce::Label::textColourId, juce::Colour(0xff9fb4c8));
+    addAndMakeVisible(sustainLed);
+    addAndMakeVisible(sustainLabel);
 
     styleLabel(statusLabel, 11, juce::Justification::centredLeft);
     statusLabel.setColour(juce::Label::textColourId, juce::Colour(0xff9fb4c8));
@@ -353,7 +359,12 @@ void BaixoEBPEditor::resized()
     ampLabel.setBounds(comboArea.removeFromTop(16));
     ampButton.setBounds(comboArea.removeFromTop(comboH).withWidth(comboW));
 
-    statusLabel.setBounds(band.reduced(8, 10));
+    {
+        auto ledRow = band.removeFromTop(22);
+        sustainLed.setBounds(ledRow.removeFromLeft(20).reduced(3, 2));
+        sustainLabel.setBounds(ledRow.removeFromLeft(64));
+    }
+    statusLabel.setBounds(band.reduced(8, 6));
 
     r.removeFromTop(10); // respiro entre a imagem e o teclado
     keyboard.setBounds(r.reduced(8, 3).withBottom(getHeight() - 5)); // proporcao de piano: tecla ~21px x ~160px
@@ -430,6 +441,7 @@ void BaixoEBPEditor::timerCallback()
             juce::dontSendNotification);
     }
     keyboard.repaint();
+    sustainLed.repaint();
 }
 
 bool BaixoEBPEditor::keyPressed(const juce::KeyPress& key)
@@ -512,6 +524,31 @@ int BaixoEBPEditor::KeyboardView::noteAt(const juce::Point<int>& pos, int& velOu
         }
     }
     return -1;
+}
+
+void BaixoEBPEditor::SustainLed::paint(juce::Graphics& g)
+{
+    bool on = false;
+    for (auto& pd : ed.processor.pedalDown) if (pd.load()) { on = true; break; }
+    auto r = getLocalBounds().toFloat().reduced(1.0f);
+    auto centre = r.getCentre();
+    float rad = juce::jmin(r.getWidth(), r.getHeight()) * 0.5f;
+    g.setColour(juce::Colour(0xff0a0d13));
+    g.fillEllipse(centre.x - rad, centre.y - rad, rad * 2.0f, rad * 2.0f);
+    g.setColour(juce::Colour(0xff3a4658));
+    g.drawEllipse(centre.x - rad, centre.y - rad, rad * 2.0f, rad * 2.0f, 1.0f);
+    float inner = rad * 0.62f;
+    if (on)
+    {
+        g.setColour(juce::Colour(0x66ff8c1a));
+        g.fillEllipse(centre.x - rad * 0.85f, centre.y - rad * 0.85f, rad * 1.7f, rad * 1.7f);
+        g.setColour(juce::Colour(0xffff8c1a));
+    }
+    else
+    {
+        g.setColour(juce::Colour(0xff2a2f38));
+    }
+    g.fillEllipse(centre.x - inner, centre.y - inner, inner * 2.0f, inner * 2.0f);
 }
 
 void BaixoEBPEditor::KeyboardView::paint(juce::Graphics& g)
