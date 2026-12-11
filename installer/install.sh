@@ -42,7 +42,7 @@ touch "$HOME/.local/share/BaixoEBP/.trackerignore" 2>/dev/null || true
 # Bibliotecas primeiro: se algo interromper a instalacao, o essencial ja esta no disco.
 # ---- bibliotecas (samples): local (varias pastas) ou download da release ----
 SAMPLES_TARBALLS=("BaixoEBP-Samples-1.tar.gz" "BaixoEBP-Samples-2.tar.gz")
-RELEASE_URL="${BAIXOEBP_RELEASE_URL:-https://github.com/monsieurmidi/baixo-ebp/releases/download/v1.1.1}"
+RELEASE_URL="${BAIXOEBP_RELEASE_URL:-https://github.com/monsieurmidi/baixo-ebp/releases/download/v1.1.2}"
 DOWNLOAD_DIR="$HOME/.local/share/BaixoEBP/downloads"
 mkdir -p "$DOWNLOAD_DIR"
 
