@@ -53,6 +53,7 @@ public:
     std::atomic<int> sampleMin { -1 }; // faixa coberta pela biblioteca (nota mais baixa)
     std::atomic<int> sampleMax { -1 }; // (nota mais alta) -1 = desconhecida
     std::atomic<bool> hasSustain { false }; // biblioteca tem samples de sustain (artic 0)
+    std::atomic<int> transposeCorrection { 0 }; // +12 se os samples soam 1 oitava abaixo do pitch_keycenter (convencao de pitch escrito)
 
     // ---- samples ----
     void loadSamplesAsync(const juce::File& rootFolder); // pasta (Growlybass) ou arquivo .sfz

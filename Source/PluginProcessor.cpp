@@ -6,6 +6,9 @@
 #include <random>
 #include <algorithm>
 #include <cstdlib>
+#include <climits>
+#include <cstdio>
+#include <complex>
 
 static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
@@ -409,7 +412,7 @@ void BaixoEBPAudioProcessor::loadSamplesAsync(const juce::File& rootFolder)
         sampleRoot = rootFolder.isDirectory() ? rootFolder.getFullPathName() : rootFolder.getParentDirectory().getFullPathName();
         sampleFile = rootFolder.getFileExtension().equalsIgnoreCase(".sfz") ? rootFolder.getFullPathName() : juce::String();
     }
-    sampleMin.store(-1); sampleMax.store(-1); hasSustain.store(false);
+    sampleMin.store(-1); sampleMax.store(-1); hasSustain.store(false); transposeCorrection.store(0);
     if (loadThread.joinable()) loadThread.join();
     loadThread = std::thread([this, rootFolder]()
     {
@@ -534,6 +537,81 @@ void BaixoEBPAudioProcessor::loadSamplesAsync(const juce::File& rootFolder)
     });
 }
 
+
+// Estima (em semitons, arredondado) quanto a fundamental real do sample difere
+// do root rotulado. Usado para detectar bibliotecas em pitch escrito (Karoryfer:
+// amostras gravadas uma oitava abaixo do pitch_keycenter).
+static int estimatePitchOffsetSemitones(const juce::AudioBuffer<float>& buffer, double fileSR, int rootNote)
+{
+    const float* data = buffer.getReadPointer(0);
+    const int len = buffer.getNumSamples();
+    if (len < (int) (fileSR * 0.2) || fileSR <= 0) return INT_MIN;
+    const int ds = fileSR > 30000 ? 4 : 1;
+    const double sr2 = fileSR / ds;
+    const int start = juce::jmin(len - 1, (int) (0.08 * fileSR));
+    const int segLen = juce::jmin((int) (0.42 * fileSR), len - start) / ds;
+    if (segLen < 512) return INT_MIN;
+
+    constexpr int N = 16384;
+    std::vector<std::complex<float>> x(N);
+    for (int i = 0; i < segLen && i < N; ++i)
+    {
+        float v = 0.0f;
+        for (int k = 0; k < ds; ++k) v += data[start + i * ds + k];
+        v /= (float) ds;
+        float win = 0.5f - 0.5f * (float) std::cos(2.0 * juce::MathConstants<double>::pi * i / juce::jmax(1, segLen - 1));
+        x[(size_t) i] = { v * win, 0.0f };
+    }
+    // FFT radix-2 iterativa
+    for (int i = 1, j = 0; i < N; ++i)
+    {
+        int bit = N >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap(x[(size_t) i], x[(size_t) j]);
+    }
+    for (int size = 2; size <= N; size <<= 1)
+    {
+        float ang = -2.0f * (float) juce::MathConstants<double>::pi / (float) size;
+        std::complex<float> wn(std::cos(ang), std::sin(ang));
+        for (int i = 0; i < N; i += size)
+        {
+            std::complex<float> w(1.0f, 0.0f);
+            for (int k = 0; k < size / 2; ++k)
+            {
+                auto u = x[(size_t) (i + k)];
+                auto v = x[(size_t) (i + k + size / 2)] * w;
+                x[(size_t) (i + k)] = u + v;
+                x[(size_t) (i + k + size / 2)] = u - v;
+                w *= wn;
+            }
+        }
+    }
+    auto magAt = [&](double freq)
+    {
+        double pos = freq * (double) N / sr2;
+        int k0 = (int) std::floor(pos);
+        if (k0 < 1 || k0 >= N / 2 - 1) return 0.0;
+        double frac = pos - k0;
+        double a = std::abs(x[(size_t) k0]), b = std::abs(x[(size_t) k0 + 1]);
+        return a * (1.0 - frac) + b * frac;
+    };
+    double fExpect = 440.0 * std::pow(2.0, (rootNote - 69) / 12.0);
+    double bestScore = -1.0; int bestOff = 0;
+    for (int off = -24; off <= 24; ++off)
+    {
+        double f = fExpect * std::pow(2.0, off / 12.0);
+        double score = 0.0;
+        for (int h = 1; h <= 6; ++h)
+        {
+            if (f * h >= sr2 / 2.0) break;
+            score += magAt(f * h) / std::pow((double) h, 0.8);
+        }
+        if (score > bestScore) { bestScore = score; bestOff = off; }
+    }
+    return bestOff;
+}
+
 void BaixoEBPAudioProcessor::finishLoading(int loaded)
 {
     if (loaded == 0) { usingFallback.store(true); return; }
@@ -556,6 +634,44 @@ void BaixoEBPAudioProcessor::finishLoading(int loaded)
     }
     if (hiC >= 0) { sampleMin.store(juce::jmax(0, loC)); sampleMax.store(juce::jmin(127, hiC)); }
     if (mx > 0.01f) libraryTrim.store(juce::jlimit(0.25f, 2.5f, 0.7f / mx));
+
+    // Deteccao de convencao de oitava: algumas bibliotecas foram gravadas uma
+    // oitava abaixo do pitch_keycenter (pitch escrito). Mediana robusta dos
+    // desvios por nota; se for -12, transpomos +12 na reproducao.
+    {
+        std::vector<SamplePtr> probe;
+        const int poolSel = hasSustain.load() ? 0 : 1;
+        {
+            std::lock_guard<std::mutex> l(libraryMutex);
+            std::map<int, SamplePtr> firstByRoot;
+            for (auto& kv : library)
+            {
+                if (std::get<0>(kv.first) != poolSel || kv.second.empty()) continue;
+                int root = std::get<1>(kv.first);
+                if (root >= 33 && root <= 76 && !firstByRoot.count(root)) firstByRoot[root] = kv.second[0];
+            }
+            int stride = juce::jmax(1, (int) firstByRoot.size() / 24);
+            int idx = 0;
+            for (auto& kv2 : firstByRoot) { if (idx++ % stride == 0) probe.push_back(kv2.second); }
+        }
+        std::vector<int> offsets;
+        for (auto& sp : probe)
+        {
+            int off = estimatePitchOffsetSemitones(sp->buffer, sp->fileSR, sp->rootNote);
+            if (off != INT_MIN) offsets.push_back(off);
+        }
+        int correction = 0;
+        if (offsets.size() >= 3)
+        {
+            std::sort(offsets.begin(), offsets.end());
+            int median = offsets[offsets.size() / 2];
+            if (median <= -10) correction = 12;
+        }
+        transposeCorrection.store(correction);
+        if (std::getenv("BAIXOEBP_DEBUG_PITCH") != nullptr)
+            std::fprintf(stderr, "[BaixoEBP] pitch detector: mediana=%d correcao=%+d (buffers=%d)\n",
+                         offsets.empty() ? 0 : offsets[offsets.size() / 2], correction, (int) offsets.size());
+    }
 }
 
 int BaixoEBPAudioProcessor::layerForVelocity(float vel01)
@@ -670,7 +786,7 @@ void BaixoEBPAudioProcessor::handleNoteOn(int note, int velocity, int channel)
     voice->pos = 0.0;
     if (voice->sample != nullptr)
     {
-        double pitchRatio = std::pow(2.0, (note - voice->sample->rootNote) / 12.0);
+        double pitchRatio = std::pow(2.0, (note - voice->sample->rootNote + transposeCorrection.load()) / 12.0);
         voice->step = pitchRatio * voice->sample->fileSR / currentSR;
     }
     else

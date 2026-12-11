@@ -10,12 +10,12 @@ menu em cascata e simulação de amplificador por convolução no estilo do
 ## Instalação rápida (release)
 
 1. Baixe o asset do plugin e extraia:
-   - `BaixoEBP-1.1.0-Linux-x64.tar.gz` (plugin + instalador)
+   - `BaixoEBP-1.1.1-Linux-x64.tar.gz` (plugin + instalador)
 2. Rode o instalador:
 
 ```bash
-tar -xzf BaixoEBP-1.1.0-Linux-x64.tar.gz
-cd BaixoEBP-1.1.0-Linux-x64
+tar -xzf BaixoEBP-1.1.1-Linux-x64.tar.gz
+cd BaixoEBP-1.1.1-Linux-x64
 ./install.sh
 ```
 
